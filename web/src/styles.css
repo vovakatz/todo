@@ -560,3 +560,73 @@ textarea {
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
   transform: rotate(1.5deg);
 }
+
+/* ---- column admin ---- */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.menu-list button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.menu-list button.danger {
+  color: var(--danger);
+}
+
+.menu-list .check {
+  display: inline-block;
+  width: 1.4em;
+}
+
+.add-column {
+  flex: 0 0 min(85vw, 220px);
+  align-self: flex-start;
+  min-height: 52px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+.add-column:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.dialog.small {
+  width: min(100vw - 24px, 420px);
+  height: auto;
+}
+
+@media (max-width: 599px) {
+  .dialog.small {
+    width: calc(100vw - 24px);
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    border-radius: 14px;
+  }
+
+  .dialog.small .dialog-body {
+    flex: none;
+  }
+}

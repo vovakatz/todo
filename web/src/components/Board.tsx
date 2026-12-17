@@ -24,6 +24,8 @@ import { useBoard } from '../useBoard'
 import { CardDialog } from './CardDialog'
 import { CardTile, type CardTileProps } from './CardTile'
 import { Column } from './Column'
+import { ColumnMenu } from './ColumnMenu'
+import { TextPromptDialog } from './TextPromptDialog'
 import { Toast } from './Toast'
 
 const COLUMN_PREFIX = 'column-'
@@ -64,6 +66,7 @@ function DroppableColumn(props: {
   column: ColumnT
   cards: Card[]
   highlighted: boolean
+  headerExtra?: ReactNode
   onAddCard: (columnId: number) => void
   renderCard: (card: Card) => ReactNode
 }) {
@@ -75,6 +78,7 @@ function DroppableColumn(props: {
         cards={props.cards}
         renderCard={props.renderCard}
         onAddCard={props.onAddCard}
+        headerExtra={props.headerExtra}
         bodyRef={setNodeRef}
         dropActive={props.highlighted}
       />
@@ -88,6 +92,7 @@ export function Board({ me }: { me: Member }) {
     { mode: 'edit'; card: Card } | { mode: 'create'; columnId: number } | null
   >(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [addingColumn, setAddingColumn] = useState(false)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
   const dragStart = useRef<{ card: Card; target: Target } | null>(null)
@@ -209,7 +214,7 @@ export function Board({ me }: { me: Member }) {
     if (!justDragged.current) setDialog({ mode: 'edit', card })
   }
   const addCard = (columnId: number) => setDialog({ mode: 'create', columnId })
-  void me
+  const refresh = () => void reload()
 
   const activeCard = activeId === null ? undefined : board.cards.find((c) => c.id === activeId)
 
@@ -237,16 +242,35 @@ export function Board({ me }: { me: Member }) {
         onDragCancel={onDragCancel}
       >
         <div className={activeId === null ? 'board' : 'board is-dragging'}>
-          {board.columns.map((column) => (
-            <DroppableColumn
-              key={column.id}
-              column={column}
-              cards={sortColumnCards(board.cards, column.id, rankOf)}
-              highlighted={activeId !== null && target?.columnId === column.id}
-              onAddCard={addCard}
-              renderCard={(card) => <SortableCard key={card.id} {...tileProps(card)} />}
-            />
-          ))}
+          {board.columns.map((column) => {
+            const cards = sortColumnCards(board.cards, column.id, rankOf)
+            return (
+              <DroppableColumn
+                key={column.id}
+                column={column}
+                cards={cards}
+                highlighted={activeId !== null && target?.columnId === column.id}
+                headerExtra={
+                  me.is_admin ? (
+                    <ColumnMenu
+                      column={column}
+                      allColumns={board.columns}
+                      cardCount={cards.length}
+                      onChanged={refresh}
+                      onError={setToast}
+                    />
+                  ) : undefined
+                }
+                onAddCard={addCard}
+                renderCard={(card) => <SortableCard key={card.id} {...tileProps(card)} />}
+              />
+            )
+          })}
+          {me.is_admin && (
+            <button className="add-column" onClick={() => setAddingColumn(true)}>
+              + Add column
+            </button>
+          )}
         </div>
         <DragOverlay dropAnimation={null}>
           {activeCard ? (
@@ -263,6 +287,20 @@ export function Board({ me }: { me: Member }) {
           board={board}
           onClose={() => setDialog(null)}
           onSaved={() => void reload()}
+        />
+      )}
+      {addingColumn && (
+        <TextPromptDialog
+          title="Add column"
+          label="Column name"
+          initial=""
+          maxLength={50}
+          submitLabel="Add column"
+          onSubmit={async (name) => {
+            await api('POST', '/api/columns', { name })
+            refresh()
+          }}
+          onClose={() => setAddingColumn(false)}
         />
       )}
       {toast && <Toast message={toast} onDone={closeToast} />}

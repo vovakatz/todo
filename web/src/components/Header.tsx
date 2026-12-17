@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Member } from '../types'
+import { useDismiss } from '../useDismiss'
 
 interface Props {
   appName: string
@@ -12,19 +13,7 @@ export function Header({ appName, me, onNavigate, onSignOut }: Props) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const close = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const escape = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
+  useDismiss(menuRef, open, useCallback(() => setOpen(false), []))
 
   const go = (view: 'board' | 'settings') => {
     setOpen(false)
