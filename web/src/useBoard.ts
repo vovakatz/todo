@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from './api'
+import { startLiveStream } from './liveStream'
 import type { Board, Card } from './types'
 
 /**
- * The board, kept fresh by Server-Sent Events. It reloads (debounced) when the
- * server says something changed, when the stream (re)connects, when the tab or
- * phone comes back into view, and when the network comes back.
+ * The board, kept fresh by Server-Sent Events (see liveStream.ts). It reloads
+ * (debounced) when the server says something changed, when the stream
+ * (re)connects, when the tab or phone comes back into view, and when the
+ * network comes back.
  * `holdUpdates(true)` defers reloads, e.g. while a card is being dragged.
  */
 export function useBoard() {
@@ -50,38 +52,28 @@ export function useBoard() {
 
   useEffect(() => {
     let timer: number | undefined
-    let source: EventSource | null = null
     const soon = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => void reload(), 150)
     }
-    const connect = () => {
-      source?.close()
-      source = new EventSource('/api/events')
-      source.addEventListener('board-changed', soon)
-      source.addEventListener('open', soon)
-      // The browser retries on its own unless the stream was refused (e.g. signed out).
-      source.addEventListener('error', () => {
-        if (source?.readyState === EventSource.CLOSED) soon()
-      })
-    }
+    const live = startLiveStream({ open: () => new EventSource('/api/events'), onChange: soon })
+    // A phone that slept may hold a stream that only looks open: start a fresh one.
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      if (!source || source.readyState === EventSource.CLOSED) connect()
+      live.reconnect()
       soon()
     }
     const onOnline = () => {
-      connect()
+      live.reconnect()
       soon()
     }
 
     void reload()
-    connect()
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', onOnline)
     return () => {
       window.clearTimeout(timer)
-      source?.close()
+      live.stop()
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
     }
