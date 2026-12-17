@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, setUnauthorizedHandler } from './api'
+import { Board } from './components/Board'
 import { Header } from './components/Header'
 import { SignIn } from './components/SignIn'
 import type { Member } from './types'
@@ -65,7 +66,7 @@ export default function App() {
   return (
     <div className="app">
       <Header appName={appName} me={me} onNavigate={navigate} onSignOut={signOut} />
-      <main className="main" data-view={view} />
+      <main className="main">{view === 'settings' && me.is_admin ? null : <Board me={me} />}</main>
     </div>
   )
 }
