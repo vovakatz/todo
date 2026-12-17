@@ -549,3 +549,14 @@ textarea {
     padding-top: max(20px, env(safe-area-inset-top));
   }
 }
+
+/* ---- drag and drop ---- */
+.board.is-dragging {
+  scroll-snap-type: none; /* let auto-scroll move freely */
+}
+
+.overlay .card {
+  cursor: grabbing;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
+  transform: rotate(1.5deg);
+}
