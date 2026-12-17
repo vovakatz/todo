@@ -64,3 +64,30 @@ test('columnAt finds the column under the pointer, or null in a gap', () => {
   expect(columnAt(306, cols)).toBeNull() // gap between columns
   expect(columnAt(900, cols)).toBeNull()
 })
+
+// Keyboard dragging moves the pointer one slot / one column at a time
+import { neighbourColumn, nextSlotY } from './ordering'
+
+test('nextSlotY steps just past the next card midpoint', () => {
+  const mids = [40, 100, 160]
+  expect(nextSlotY('down', 70, mids)).toBe(101)
+  expect(nextSlotY('down', 101, mids)).toBe(161)
+  expect(nextSlotY('down', 161, mids)).toBeNull() // already last
+  expect(nextSlotY('up', 130, mids)).toBe(99)
+  expect(nextSlotY('up', 99, mids)).toBe(39)
+  expect(nextSlotY('up', 39, mids)).toBeNull() // already first
+  expect(nextSlotY('down', 50, [])).toBeNull()
+})
+
+test('neighbourColumn finds the column to the left or right', () => {
+  const cols = [
+    { id: 8, left: 312, right: 612 },
+    { id: 7, left: 0, right: 300 },
+    { id: 9, left: 624, right: 924 },
+  ]
+  expect(neighbourColumn('right', 150, cols)?.id).toBe(8)
+  expect(neighbourColumn('right', 450, cols)?.id).toBe(9)
+  expect(neighbourColumn('right', 800, cols)).toBeNull()
+  expect(neighbourColumn('left', 800, cols)?.id).toBe(8)
+  expect(neighbourColumn('left', 150, cols)).toBeNull()
+})

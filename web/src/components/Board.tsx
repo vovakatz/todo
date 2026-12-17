@@ -7,8 +7,9 @@ import {
   useSensor,
   useSensors,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { SortableContext, useSortable } from '@dnd-kit/sortable'
 import { CSS, getEventCoordinates } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api'
@@ -16,6 +17,8 @@ import {
   applyMove,
   columnAt,
   insertIndexAt,
+  neighbourColumn,
+  nextSlotY,
   resolveDrop,
   sortColumnCards,
   type RankOf,
@@ -89,6 +92,7 @@ export function Board({ me }: { me: Member }) {
   const cardsRef = useRef<Card[]>([])
   const justDragged = useRef(false)
   const updateRef = useRef<() => void>(() => {})
+  const keyboardRef = useRef<KeyboardCoordinateGetter>(() => undefined)
   cardsRef.current = board?.cards ?? []
 
   // While dragging, follow the real pointer (capture phase, so it's current before
@@ -114,7 +118,7 @@ export function Board({ me }: { me: Member }) {
     // Long-press to drag on touch screens; a quick swipe still scrolls.
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter: (event, args) => keyboardRef.current(event, args),
       keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
     }),
   )
@@ -146,24 +150,60 @@ export function Board({ me }: { me: Member }) {
     window.setTimeout(() => (justDragged.current = false), 0)
   }
 
+  const measureColumns = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-column-id]')].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { id: Number(el.dataset.columnId), left: r.left, right: r.right }
+    })
+
+  /** The column's cards other than the dragged one, in board order, with their vertical midpoints. */
+  const othersIn = (columnId: number, draggedId: number) => {
+    const cards = sortColumnCards(cardsRef.current, columnId, rankOf).filter((c) => c.id !== draggedId)
+    const midpoints = cards.map((c) => {
+      const r = document.querySelector(`.board [data-card-id="${c.id}"]`)?.getBoundingClientRect()
+      return r ? r.top + r.height / 2 : Number.POSITIVE_INFINITY
+    })
+    return { cards, midpoints }
+  }
+
   /** Column and slot under the pointer, resolved to where the server will put the card. */
   const targetAt = (dragged: Card): Target | null => {
     const p = pointer.current
     if (!p) return null
-    const columns = [...document.querySelectorAll<HTMLElement>('[data-column-id]')].map((el) => {
-      const r = el.getBoundingClientRect()
-      return { id: Number(el.dataset.columnId), left: r.left, right: r.right }
-    })
-    const columnId = columnAt(p.x, columns)
+    const columnId = columnAt(p.x, measureColumns())
     if (columnId === null) return null
-    const targetCards = sortColumnCards(cardsRef.current, columnId, rankOf).filter((c) => c.id !== dragged.id)
-    const midpoints = targetCards.map((c) => {
-      const r = document.querySelector(`.board [data-card-id="${c.id}"]`)?.getBoundingClientRect()
-      return r ? r.top + r.height / 2 : Number.POSITIVE_INFINITY
-    })
+    const { cards, midpoints } = othersIn(columnId, dragged.id)
     const index = insertIndexAt(p.y, midpoints)
-    return { columnId, beforeCardId: resolveDrop(targetCards, dragged, index, rankOf) }
+    return { columnId, beforeCardId: resolveDrop(cards, dragged, index, rankOf) }
   }
+
+  // Keyboard dragging: arrows move the virtual pointer one slot up/down or one
+  // column left/right; targetAt then resolves it like a mouse position.
+  const keyboardCoordinates: KeyboardCoordinateGetter = (event, { active, currentCoordinates, context }) => {
+    const rect = context.collisionRect
+    if (!rect) return undefined
+    const from = pointer.current ?? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    const columns = measureColumns()
+    let to: { x: number; y: number } | null = null
+    if (event.code === 'ArrowUp' || event.code === 'ArrowDown') {
+      const columnId = columnAt(from.x, columns)
+      if (columnId !== null) {
+        const { midpoints } = othersIn(columnId, Number(active))
+        const y = nextSlotY(event.code === 'ArrowUp' ? 'up' : 'down', from.y, midpoints)
+        if (y !== null) to = { x: from.x, y }
+      }
+    } else if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+      const column = neighbourColumn(event.code === 'ArrowLeft' ? 'left' : 'right', from.x, columns)
+      if (column) to = { x: (column.left + column.right) / 2, y: from.y }
+    } else {
+      return undefined
+    }
+    event.preventDefault()
+    if (!to) return currentCoordinates
+    pointer.current = to
+    return { x: currentCoordinates.x + to.x - from.x, y: currentCoordinates.y + to.y - from.y }
+  }
+  keyboardRef.current = keyboardCoordinates
 
   const updateTarget = () => {
     const dragged = dragStart.current?.card

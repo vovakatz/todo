@@ -72,3 +72,29 @@ export function columnAt(
 ): number | null {
   return columns.find((c) => pointerX >= c.left && pointerX <= c.right)?.id ?? null
 }
+
+/**
+ * Keyboard dragging: the pointer y one slot up or down, just past the
+ * neighbouring card's midpoint (so insertIndexAt moves by exactly one), or
+ * null when there is no card that way.
+ */
+export function nextSlotY(direction: 'up' | 'down', y: number, midpoints: number[]): number | null {
+  if (direction === 'down') {
+    const next = midpoints.filter((m) => m > y).sort((a, b) => a - b)[0]
+    return next === undefined ? null : next + 1
+  }
+  const previous = midpoints.filter((m) => m < y).sort((a, b) => b - a)[0]
+  return previous === undefined ? null : previous - 1
+}
+
+/** Keyboard dragging: the column beside the pointer, or null at the board's edge. */
+export function neighbourColumn<C extends { left: number; right: number }>(
+  direction: 'left' | 'right',
+  x: number,
+  columns: C[],
+): C | null {
+  if (direction === 'right') {
+    return [...columns].sort((a, b) => a.left - b.left).find((c) => c.left > x) ?? null
+  }
+  return [...columns].sort((a, b) => b.right - a.right).find((c) => c.right < x) ?? null
+}
