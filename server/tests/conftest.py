@@ -110,3 +110,46 @@ def as_member(add_member, new_client, login):
 def admin_client(client, login):
     login(client, "admin@example.com")
     return client
+
+
+# ---- board helpers (Task 4) ----
+from app.models import BoardColumn, Priority  # noqa: E402
+
+
+@pytest.fixture
+def cols(dbs):
+    with dbs.begin() as s:
+        return {c.name: c.id for c in s.scalars(select(BoardColumn))}
+
+
+@pytest.fixture
+def prios(dbs):
+    with dbs.begin() as s:
+        return {p.name: p.id for p in s.scalars(select(Priority))}
+
+
+@pytest.fixture
+def make_card(cols, prios):
+    """Create a card through the API. priority=None leaves it to the server default."""
+
+    def _make(client, title, column="Backlog", priority=None, **fields):
+        body = {"title": title, "column_id": cols[column], **fields}
+        if priority is not None:
+            body["priority_id"] = prios[priority]
+        r = client.post("/api/cards", json=body)
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    return _make
+
+
+@pytest.fixture
+def titles():
+    """Card titles of one column, in board order."""
+
+    def _titles(client, column="Backlog"):
+        board = client.get("/api/board").json()
+        column_id = {c["name"]: c["id"] for c in board["columns"]}[column]
+        return [c["title"] for c in board["cards"] if c["column_id"] == column_id]
+
+    return _titles
