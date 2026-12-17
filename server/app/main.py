@@ -6,7 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, events
 from app.api import board, cards, columns, members
-
+from app.backup import backup_loop
 from app.config import Settings
 from app.db import make_engine, make_session_factory, run_migrations
 from app.seed import seed_initial_admin
@@ -23,7 +23,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with session_factory.begin() as session:
             seed_initial_admin(session, settings.initial_admin_email)
         app.state.broadcaster.attach_loop(asyncio.get_running_loop())
+        backups = asyncio.create_task(backup_loop(settings)) if settings.backups_enabled else None
         yield
+        if backups:
+            backups.cancel()
         engine.dispose()
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan, docs_url=None, redoc_url=None)
