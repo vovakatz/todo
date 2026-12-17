@@ -1,12 +1,16 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { sortColumnCards } from '../ordering'
 import type { Card, Member } from '../types'
 import { useBoard } from '../useBoard'
+import { CardDialog } from './CardDialog'
 import { CardTile } from './CardTile'
 import { Column } from './Column'
 
 export function Board({ me }: { me: Member }) {
-  const { board, error } = useBoard()
+  const { board, error, reload } = useBoard()
+  const [dialog, setDialog] = useState<
+    { mode: 'edit'; card: Card } | { mode: 'create'; columnId: number } | null
+  >(null)
 
   const lookups = useMemo(() => {
     if (!board) return null
@@ -21,8 +25,8 @@ export function Board({ me }: { me: Member }) {
     return <div className="loading">{error ?? 'Loading the board…'}</div>
   }
 
-  const openCard = (_card: Card) => {}
-  const addCard = (_columnId: number) => {}
+  const openCard = (card: Card) => setDialog({ mode: 'edit', card })
+  const addCard = (columnId: number) => setDialog({ mode: 'create', columnId })
   void me
 
   return (
@@ -55,6 +59,15 @@ export function Board({ me }: { me: Member }) {
           )
         })}
       </div>
+      {dialog && (
+        <CardDialog
+          key={dialog.mode === 'edit' ? `edit-${dialog.card.id}` : `new-${dialog.columnId}`}
+          {...dialog}
+          board={board}
+          onClose={() => setDialog(null)}
+          onSaved={() => void reload()}
+        />
+      )}
     </>
   )
 }
