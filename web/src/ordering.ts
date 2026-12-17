@@ -55,3 +55,20 @@ export function applyMove(
     positions.has(c.id) ? { ...c, column_id: columnId, position: positions.get(c.id)! } : c,
   )
 }
+
+/**
+ * Slot under the pointer in a column: the number of other cards whose vertical
+ * midpoint is above the pointer. Moving the dragged card's placeholder never
+ * changes the answer, so the target doesn't flicker.
+ */
+export function insertIndexAt(pointerY: number, midpoints: number[]): number {
+  return midpoints.filter((m) => m < pointerY).length
+}
+
+/** The column whose horizontal span holds the pointer, or null (e.g. in a gap). */
+export function columnAt(
+  pointerX: number,
+  columns: { id: number; left: number; right: number }[],
+): number | null {
+  return columns.find((c) => pointerX >= c.left && pointerX <= c.right)?.id ?? null
+}

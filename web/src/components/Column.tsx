@@ -15,7 +15,7 @@ interface Props {
 
 export function Column({ column, cards, renderCard, onAddCard, headerExtra, bodyRef, dropActive }: Props) {
   return (
-    <section className="column" aria-label={column.name}>
+    <section className="column" aria-label={column.name} data-column-id={column.id}>
       <header className="column-header">
         <h2>{column.name}</h2>
         <span className="count" aria-label={`${cards.length} cards`}>

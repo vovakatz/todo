@@ -42,3 +42,25 @@ test('applyMove to another column', () => {
   expect(sortColumnCards(moved, 2, rankOf).map((c) => c.id)).toEqual([N1.id])
   expect(sortColumnCards(moved, 1, rankOf).map((c) => c.id)).toEqual([N2.id])
 })
+
+// Drag targeting from the pointer position (final-review Critical 1)
+import { columnAt, insertIndexAt } from './ordering'
+
+test('insertIndexAt counts the card midpoints above the pointer', () => {
+  expect(insertIndexAt(50, [])).toBe(0) // empty column
+  expect(insertIndexAt(10, [40, 100, 160])).toBe(0) // above every card
+  expect(insertIndexAt(70, [40, 100, 160])).toBe(1)
+  expect(insertIndexAt(130, [40, 100, 160])).toBe(2)
+  expect(insertIndexAt(500, [40, 100, 160])).toBe(3) // below every card
+})
+
+test('columnAt finds the column under the pointer, or null in a gap', () => {
+  const cols = [
+    { id: 7, left: 0, right: 300 },
+    { id: 8, left: 312, right: 612 },
+  ]
+  expect(columnAt(150, cols)).toBe(7)
+  expect(columnAt(400, cols)).toBe(8)
+  expect(columnAt(306, cols)).toBeNull() // gap between columns
+  expect(columnAt(900, cols)).toBeNull()
+})

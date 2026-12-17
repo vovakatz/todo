@@ -4,21 +4,22 @@ import {
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
-  pointerWithin,
-  rectIntersection,
-  useDroppable,
   useSensor,
   useSensors,
-  type CollisionDetection,
-  type DragEndEvent,
-  type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CSS, getEventCoordinates } from '@dnd-kit/utilities'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api'
-import { applyMove, resolveDrop, sortColumnCards, type RankOf } from '../ordering'
+import {
+  applyMove,
+  columnAt,
+  insertIndexAt,
+  resolveDrop,
+  sortColumnCards,
+  type RankOf,
+} from '../ordering'
 import type { Card, Column as ColumnT, Member } from '../types'
 import { useBoard } from '../useBoard'
 import { CardDialog } from './CardDialog'
@@ -28,22 +29,11 @@ import { ColumnMenu } from './ColumnMenu'
 import { TextPromptDialog } from './TextPromptDialog'
 import { Toast } from './Toast'
 
-const COLUMN_PREFIX = 'column-'
-const columnDropId = (id: number) => `${COLUMN_PREFIX}${id}`
-
 // Cards never shift by themselves while dragging: the board state is updated to
 // the exact slot the server will use, so a drop outside the card's priority
-// group visibly snaps back into the group.
+// group visibly snaps back into the group. The slot comes from the pointer's
+// position (see targetAt), not from which element is hovered.
 const noShift = () => null
-
-// Prefer the card under the pointer; fall back to the column under it.
-const collision: CollisionDetection = (args) => {
-  const hits = pointerWithin(args)
-  const pool = hits.length > 0 ? hits : rectIntersection(args)
-  const cards = pool.filter((h) => typeof h.id === 'number' && h.id !== args.active.id)
-  if (cards.length > 0) return [cards[0]]
-  return pool.filter((h) => String(h.id).startsWith(COLUMN_PREFIX)).slice(0, 1)
-}
 
 type Target = { columnId: number; beforeCardId: number | null }
 
@@ -62,7 +52,7 @@ function SortableCard(props: Omit<CardTileProps, 'dragRef' | 'dragProps' | 'drag
   )
 }
 
-function DroppableColumn(props: {
+function SortableColumn(props: {
   column: ColumnT
   cards: Card[]
   highlighted: boolean
@@ -70,7 +60,6 @@ function DroppableColumn(props: {
   onAddCard: (columnId: number) => void
   renderCard: (card: Card) => ReactNode
 }) {
-  const { setNodeRef } = useDroppable({ id: columnDropId(props.column.id) })
   return (
     <SortableContext items={props.cards.map((c) => c.id)} strategy={noShift}>
       <Column
@@ -79,7 +68,6 @@ function DroppableColumn(props: {
         renderCard={props.renderCard}
         onAddCard={props.onAddCard}
         headerExtra={props.headerExtra}
-        bodyRef={setNodeRef}
         dropActive={props.highlighted}
       />
     </SortableContext>
@@ -96,7 +84,30 @@ export function Board({ me }: { me: Member }) {
   const [activeId, setActiveId] = useState<number | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
   const dragStart = useRef<{ card: Card; target: Target } | null>(null)
+  const targetRef = useRef<Target | null>(null)
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  const cardsRef = useRef<Card[]>([])
   const justDragged = useRef(false)
+  const updateRef = useRef<() => void>(() => {})
+  cardsRef.current = board?.cards ?? []
+
+  // While dragging, follow the real pointer (capture phase, so it's current before
+  // dnd-kit's own move handler runs) and re-target when auto-scroll moves things.
+  useEffect(() => {
+    if (activeId === null) return
+    const onMove = (e: Event) => {
+      const c = getEventCoordinates(e)
+      if (c) pointer.current = c
+    }
+    const onScroll = () => updateRef.current()
+    const opts = { capture: true, passive: true }
+    for (const type of ['pointermove', 'mousemove', 'touchmove']) window.addEventListener(type, onMove, opts)
+    window.addEventListener('scroll', onScroll, opts)
+    return () => {
+      for (const type of ['pointermove', 'mousemove', 'touchmove']) window.removeEventListener(type, onMove, opts)
+      window.removeEventListener('scroll', onScroll, opts)
+    }
+  }, [activeId])
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -129,11 +140,47 @@ export function Board({ me }: { me: Member }) {
     setActiveId(null)
     setTarget(null)
     dragStart.current = null
+    targetRef.current = null
+    pointer.current = null
     justDragged.current = true
     window.setTimeout(() => (justDragged.current = false), 0)
   }
 
-  const onDragStart = ({ active }: DragStartEvent) => {
+  /** Column and slot under the pointer, resolved to where the server will put the card. */
+  const targetAt = (dragged: Card): Target | null => {
+    const p = pointer.current
+    if (!p) return null
+    const columns = [...document.querySelectorAll<HTMLElement>('[data-column-id]')].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { id: Number(el.dataset.columnId), left: r.left, right: r.right }
+    })
+    const columnId = columnAt(p.x, columns)
+    if (columnId === null) return null
+    const targetCards = sortColumnCards(cardsRef.current, columnId, rankOf).filter((c) => c.id !== dragged.id)
+    const midpoints = targetCards.map((c) => {
+      const r = document.querySelector(`.board [data-card-id="${c.id}"]`)?.getBoundingClientRect()
+      return r ? r.top + r.height / 2 : Number.POSITIVE_INFINITY
+    })
+    const index = insertIndexAt(p.y, midpoints)
+    return { columnId, beforeCardId: resolveDrop(targetCards, dragged, index, rankOf) }
+  }
+
+  const updateTarget = () => {
+    const dragged = dragStart.current?.card
+    if (!dragged) return
+    const next = targetAt(dragged)
+    const current = targetRef.current
+    if (!next || (current && current.columnId === next.columnId && current.beforeCardId === next.beforeCardId)) {
+      return
+    }
+    targetRef.current = next
+    setTarget(next)
+    setCards((cards) => applyMove(cards, dragged.id, next.columnId, next.beforeCardId, rankOf))
+  }
+
+  updateRef.current = updateTarget
+
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
     const card = board.cards.find((c) => c.id === active.id)
     if (!card) return
     holdUpdates(true)
@@ -143,41 +190,15 @@ export function Board({ me }: { me: Member }) {
     const next = group[group.findIndex((c) => c.id === card.id) + 1]
     const start = { columnId: card.column_id, beforeCardId: next?.id ?? null }
     dragStart.current = { card, target: start }
+    targetRef.current = start
+    pointer.current = getEventCoordinates(activatorEvent)
     setActiveId(card.id)
     setTarget(start)
   }
 
-  const onDragOver = ({ active, over }: DragOverEvent) => {
-    const dragged = board.cards.find((c) => c.id === active.id)
-    if (!dragged || !over || over.id === active.id) return
-    let columnId: number
-    let insertIndex: number
-    let targetCards: Card[]
-    if (typeof over.id === 'string') {
-      columnId = Number(over.id.slice(COLUMN_PREFIX.length))
-      targetCards = sortColumnCards(board.cards, columnId, rankOf).filter((c) => c.id !== dragged.id)
-      insertIndex = targetCards.length
-    } else {
-      const overCard = board.cards.find((c) => c.id === over.id)
-      if (!overCard) return
-      columnId = overCard.column_id
-      targetCards = sortColumnCards(board.cards, columnId, rankOf).filter((c) => c.id !== dragged.id)
-      const overIndex = targetCards.findIndex((c) => c.id === overCard.id)
-      const draggedRect = active.rect.current.translated
-      const below =
-        draggedRect !== null &&
-        draggedRect.top + draggedRect.height / 2 > over.rect.top + over.rect.height / 2
-      insertIndex = overIndex + (below ? 1 : 0)
-    }
-    const beforeCardId = resolveDrop(targetCards, dragged, insertIndex, rankOf)
-    if (target && target.columnId === columnId && target.beforeCardId === beforeCardId) return
-    setTarget({ columnId, beforeCardId })
-    setCards((cards) => applyMove(cards, dragged.id, columnId, beforeCardId, rankOf))
-  }
-
-  const onDragEnd = async (_event: DragEndEvent) => {
+  const onDragEnd = async () => {
     const start = dragStart.current
-    const end = target
+    const end = targetRef.current
     finishDrag()
     if (!start || !end) {
       holdUpdates(false)
@@ -235,9 +256,8 @@ export function Board({ me }: { me: Member }) {
       {error && <div className="banner">{error}</div>}
       <DndContext
         sensors={sensors}
-        collisionDetection={collision}
         onDragStart={onDragStart}
-        onDragOver={onDragOver}
+        onDragMove={updateTarget}
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
       >
@@ -245,7 +265,7 @@ export function Board({ me }: { me: Member }) {
           {board.columns.map((column) => {
             const cards = sortColumnCards(board.cards, column.id, rankOf)
             return (
-              <DroppableColumn
+              <SortableColumn
                 key={column.id}
                 column={column}
                 cards={cards}

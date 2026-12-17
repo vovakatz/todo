@@ -28,6 +28,7 @@ export function CardTile({
       ref={dragRef}
       role="button"
       tabIndex={0}
+      data-card-id={card.id}
       {...dragProps}
       className={dragging ? 'card dragging' : 'card'}
       style={{ ...dragStyle, ['--stripe' as string]: priority?.color ?? 'transparent' }}
