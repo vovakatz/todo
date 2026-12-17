@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.schemas import CardCreate, CardOut, CardUpdate
+from app.api.schemas import CardCreate, CardMove, CardOut, CardUpdate
 from app.auth import current_member
 from app.db import get_db, utcnow
 from app.events import notify_board_changed
 from app.models import BoardColumn, Card, Member, Priority
-from app.ordering import place_at_bottom
+from app.ordering import place_at_bottom, place_before
 
 VERSION_CONFLICT = "Your version is outdated, please get the latest version before continuing."
 CARD_DELETED = "This card was deleted"
@@ -120,3 +120,18 @@ def delete_card(card_id: int, version: int, request: Request,
     db.commit()
     notify_board_changed(request)
     return Response(status_code=204)
+
+
+@router.post("/cards/{card_id}/move", response_model=CardOut)
+def move_card(card_id: int, body: CardMove, request: Request,
+              _: Member = Depends(current_member), db: Session = Depends(get_db)) -> Card:
+    card = load_card_for_change(db, card_id, body.version)
+    _check_column(db, body.column_id)
+    try:
+        place_before(db, card, body.column_id, body.before_card_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    bump(card)
+    db.commit()
+    notify_board_changed(request)
+    return card

@@ -116,3 +116,9 @@ class CardUpdate(BaseModel):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty")
         return self
+
+
+class CardMove(BaseModel):
+    version: int
+    column_id: int
+    before_card_id: int | None = None
