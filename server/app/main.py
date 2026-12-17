@@ -1,9 +1,10 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth
+from app import auth, events
 
 from app.config import Settings
 from app.db import make_engine, make_session_factory, run_migrations
@@ -20,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         run_migrations(settings.database_path)
         with session_factory.begin() as session:
             seed_initial_admin(session, settings.initial_admin_email)
+        app.state.broadcaster.attach_loop(asyncio.get_running_loop())
         yield
         engine.dispose()
 
@@ -28,6 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.oauth = auth.build_oauth(settings)
+    app.state.broadcaster = events.Broadcaster()
 
     app.add_middleware(auth.JsonOnlyMiddleware)
     app.add_middleware(
@@ -39,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         https_only=settings.https,
     )
     app.include_router(auth.router)
+    app.include_router(events.router)
 
     @app.get("/healthz")
     def healthz() -> dict:
