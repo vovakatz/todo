@@ -1,0 +1,13 @@
+.env
+**/.venv/
+web/node_modules/
+web/dist/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+server/data/
+*.tar
+.superpowers/
+.worktrees/
+.DS_Store
