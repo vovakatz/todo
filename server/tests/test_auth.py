@@ -76,3 +76,18 @@ def test_logout(admin_client):
 def test_mutations_require_json(admin_client):
     r = admin_client.post("/auth/logout", content="x", headers={"Content-Type": "text/plain"})
     assert r.status_code == 415
+
+
+def test_session_cookie_renewed_on_every_request(admin_client):
+    cookie = admin_client.get("/api/me").headers.get("set-cookie", "").lower()
+    assert "todo_session=" in cookie and "max-age=2592000" in cookie
+
+
+def test_session_lasts_30_days_since_last_visit(client, login, monkeypatch):
+    import time
+
+    start = time.time()
+    login(client, "admin@example.com")
+    for day in range(1, 32):  # used every day for a month
+        monkeypatch.setattr(time, "time", lambda d=day: start + d * 86400)
+        assert client.get("/api/me").status_code == 200, f"signed out on day {day}"

@@ -64,6 +64,9 @@ def member_from_session(request: Request, db: Session) -> Member:
     if member is None or not member.active:
         request.session.clear()
         raise HTTPException(status_code=401, detail="Not signed in")
+    # Writing marks the session modified, so the cookie (and its 30-day limit)
+    # is renewed on every visit: sessions last 30 days since the last visit.
+    request.session["member_id"] = member.id
     return member
 
 
