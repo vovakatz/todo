@@ -1,0 +1,18 @@
+# Family ToDo on the Synology NAS: Container Manager → Project. See docs/DEPLOY.md.
+services:
+  todo:
+    image: family-todo:latest
+    container_name: family-todo
+    restart: unless-stopped
+    # Reachable only through DSM's HTTPS reverse proxy on the NAS itself.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - /volume1/docker/family-todo/data:/data
+    # Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET.
+    env_file: secrets.env
+    environment:
+      BASE_URL: https://todo.vova.synology.me
+      INITIAL_ADMIN_EMAIL: vovakats@gmail.com
+    # The image runs one server process on purpose: live updates are broadcast
+    # in memory. Don't scale this service or add uvicorn workers.

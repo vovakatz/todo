@@ -11,3 +11,4 @@ server/data/
 .superpowers/
 .worktrees/
 .DS_Store
+secrets.env

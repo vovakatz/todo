@@ -1,7 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, events
@@ -60,4 +62,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def config() -> dict:
         return {"app_name": settings.app_name}
 
+    if settings.static_dir is not None:
+        _serve_web_app(app, settings.static_dir)
+
     return app
+
+
+def _serve_web_app(app: FastAPI, static_dir) -> None:
+    """Serve the built React app: hashed files under /assets, other files in the
+    build folder (favicon), and index.html for every other page (/, /settings)."""
+    root = static_dir.resolve()
+    index = root / "index.html"
+    app.mount("/assets", StaticFiles(directory=root / "assets", check_dir=False), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def web_app(path: str):
+        if path.split("/", 1)[0] in ("api", "auth", "healthz"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (root / path).resolve()
+        if path and candidate.is_file() and root in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
