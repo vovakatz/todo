@@ -153,3 +153,20 @@ class ColumnUpdate(BaseModel):
 
 class ColumnMove(BaseModel):
     direction: Literal["left", "right"]
+
+
+# ---- members ----
+from pydantic import EmailStr, field_validator  # noqa: E402
+
+
+class MemberCreate(BaseModel):
+    email: EmailStr
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class MemberUpdate(BaseModel):
+    is_admin: bool
