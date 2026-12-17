@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware.sessions import SessionMiddleware
+
+from app import auth
 
 from app.config import Settings
 from app.db import make_engine, make_session_factory, run_migrations
@@ -24,6 +27,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.oauth = auth.build_oauth(settings)
+
+    app.add_middleware(auth.JsonOnlyMiddleware)
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret,
+        session_cookie=auth.SESSION_COOKIE,
+        max_age=auth.SESSION_MAX_AGE,
+        same_site="lax",
+        https_only=settings.https,
+    )
+    app.include_router(auth.router)
 
     @app.get("/healthz")
     def healthz() -> dict:
