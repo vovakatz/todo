@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, events
-from app.api import board, cards
+from app.api import board, cards, columns
 
 from app.config import Settings
 from app.db import make_engine, make_session_factory, run_migrations
@@ -46,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(events.router)
     app.include_router(board.router)
     app.include_router(cards.router)
+    app.include_router(columns.router)
 
     @app.get("/healthz")
     def healthz() -> dict:

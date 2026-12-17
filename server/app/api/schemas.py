@@ -122,3 +122,34 @@ class CardMove(BaseModel):
     version: int
     column_id: int
     before_card_id: int | None = None
+
+
+# ---- columns ----
+from typing import Literal  # noqa: E402
+
+COLUMN_NAME_MAX = 50
+
+
+def _clean_column_name(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("Column name is required")
+    if len(value) > COLUMN_NAME_MAX:
+        raise ValueError(f"Column name can be at most {COLUMN_NAME_MAX} characters")
+    return value
+
+
+ColumnName = Annotated[str, AfterValidator(_clean_column_name)]
+
+
+class ColumnCreate(BaseModel):
+    name: ColumnName
+
+
+class ColumnUpdate(BaseModel):
+    name: ColumnName | None = None
+    counts_as_done: bool | None = None
+
+
+class ColumnMove(BaseModel):
+    direction: Literal["left", "right"]
