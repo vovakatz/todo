@@ -27,8 +27,8 @@ You do this once. The same key works for the NAS and for local development.
      - `http://localhost:8000/auth/callback` (running the container on the Mac)
    - Click **Create**.
 6. Copy the **Client ID** and **Client secret** shown in the dialog. They go into
-   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the `.env` file
-   (`server/.env` for development; the NAS `.env` in section 5).
+   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your settings file
+   (`server/.env` for development; `secrets.env` on the NAS, in section 5).
    Keep the secret private: don't paste it into chats or commit it.
 
 ## 2. Find out your NAS's processor type
