@@ -29,7 +29,8 @@ small touchscreen as well as on a laptop.
 ## Non-goals (not in this version)
 
 - Archiving cards, recurring cards, checklists, labels, comments, attachments.
-- Notifications (email, push).
+- Push notifications, and any email other than the deadline reminder (added
+  2026-12-18; see `docs/DEPLOY.md` section 6).
 - A screen for editing the priority list (it lives in the database; see Priority).
 - More than one board.
 - Offline use or a native mobile app.

@@ -66,11 +66,33 @@ def test_failed_upgrade_rolls_back_and_can_be_retried(tmp_path):
             cols = [r[0] for r in c.execute(text("SELECT name FROM pragma_table_info('board_columns')"))]
             assert "color" not in cols
 
-        run_migrations(db)
+        run_migrations(db, "0002")
 
         with engine.connect() as c:
             assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
             colors = [r[0] for r in c.execute(text("SELECT color FROM board_columns ORDER BY position"))]
         assert colors == ["#93d2ca", "#c9b8ef", "#bcdba3"]
+    finally:
+        engine.dispose()
+
+
+def test_0003_keeps_existing_cards_and_leaves_them_unreminded(tmp_path):
+    db = tmp_path / "m.db"
+    run_migrations(db, "0002")
+    engine = create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO members (email, display_name, is_admin, active, created_at) "
+                           "VALUES ('a@example.com', 'A', 0, 1, '2026-12-01 00:00:00')"))
+            c.execute(text("INSERT INTO cards (title, deadline, priority_id, column_id, position, version, "
+                           "created_by_id, created_at, updated_at) "
+                           "VALUES ('T', '2026-12-19', 3, 1, 0, 7, 1, '2026-12-01 00:00:00', '2026-12-01 00:00:00')"))
+
+        run_migrations(db)
+
+        with engine.connect() as c:
+            rows = [tuple(r) for r in c.execute(
+                text("SELECT title, deadline, version, reminded_for FROM cards"))]
+        assert rows == [("T", "2026-12-19", 7, None)]
     finally:
         engine.dispose()

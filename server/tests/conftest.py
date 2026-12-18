@@ -24,6 +24,8 @@ def settings(tmp_path):
         initial_admin_email="admin@example.com",
         database_path=tmp_path / "todo.db",
         backups_enabled=False,
+        gmail_address=None,
+        gmail_app_password=None,
         sse_heartbeat_seconds=0.05,
     )
 

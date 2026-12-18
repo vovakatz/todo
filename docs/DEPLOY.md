@@ -97,11 +97,51 @@ port **8443** instead, forward TCP 8443 on the router, add
 6. Open `https://todo.vova.synology.me` and sign in with Google as vovakats@gmail.com.
    Add the rest of the family under **menu → Family members**.
 
-## 6. Updating, backups and restoring a deleted card
+## 6. Reminder emails
+
+The app emails a reminder at 8 am the day before a card's deadline. It goes to the
+assignee, or to whoever added the card if nobody is assigned. Cards in a column that
+counts as done are skipped. These are the only emails the app sends.
+
+1. Choose the Gmail account that sends them, and turn on **2-Step Verification** for it at
+   <https://myaccount.google.com/security>. Google only offers app passwords with it on.
+2. Open <https://myaccount.google.com/apppasswords>, type the name `Family ToDo` →
+   **Create**, and copy the 16-letter password. It's shown only once. Keep it private:
+   it can send and read mail for that account.
+3. Add two lines to `secrets.env` in `docker/family-todo/`:
+
+   ```
+   GMAIL_ADDRESS=<the Gmail address from step 1>
+   GMAIL_APP_PASSWORD=<the app password from step 2>
+   ```
+
+4. Check `TIMEZONE` in `docker-compose.yml`. It decides when 8 am is.
+5. In **Container Manager → Project → family-todo**: **Action → Stop**, then
+   **Action → Build**, so the container picks up the new settings.
+6. To test it, add a card due tomorrow. After 8 am, the email arrives within about
+   10 minutes. Before 8 am, it arrives at 8.
+
+If nothing arrives, look at **Container Manager → Container → family-todo → Log**:
+
+- No line about reminders at all: the container still runs an older image. Redo
+  section 7, "Updating".
+- `Reminder emails are on`, but no `Reminder sent to ...`: no card qualifies. Check that
+  its deadline is tomorrow and its column doesn't count as done.
+- `Reminder sent to ...`: Gmail accepted it. Check that address's spam folder, and the
+  sending account's Sent folder.
+- `Reminder emails are off`: one of the two Gmail settings is missing.
+- `SMTPAuthenticationError`: the address or app password is wrong. Changing the Google
+  account's password also cancels its app passwords, so you'd need a new one.
+
+A failed email is retried every 10 minutes for the rest of that day. If the NAS is off
+for that whole day (from 8 am to midnight), that card's reminder is skipped.
+
+## 7. Updating, backups and restoring a deleted card
 
 **Updating:** build a new `.tar` (section 5, step 1) and import it (step 4); it replaces
-`family-todo:latest`. Then in **Container Manager → Project → family-todo**, use
-**Action → Stop**, then **Action → Build** to recreate the container from the new image.
+`family-todo:latest`. If `docker-compose.yml` changed too, replace it on the NAS. Then in
+**Container Manager → Project → family-todo**, use **Action → Stop**, then
+**Action → Build** to recreate the container from the new image.
 The data folder and its database stay as they are, and any database changes run
 automatically when the new version starts.
 

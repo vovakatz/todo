@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -11,11 +12,25 @@ from app.api import board, cards, columns, members
 from app.backup import backup_loop
 from app.config import Settings
 from app.db import make_engine, make_session_factory, run_migrations
+from app.reminders import reminder_loop
 from app.seed import seed_initial_admin
+
+log = logging.getLogger(__name__)
+
+
+def _show_app_logs() -> None:
+    """uvicorn only sets up its own logging; without this, our INFO messages are dropped."""
+    app_log = logging.getLogger("app")
+    app_log.setLevel(logging.INFO)
+    if not app_log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+        app_log.addHandler(handler)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
+    _show_app_logs()
     engine = make_engine(settings.database_path)
     session_factory = make_session_factory(engine)
 
@@ -25,10 +40,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with session_factory.begin() as session:
             seed_initial_admin(session, settings.initial_admin_email)
         app.state.broadcaster.attach_loop(asyncio.get_running_loop())
-        backups = asyncio.create_task(backup_loop(settings)) if settings.backups_enabled else None
+        jobs = []
+        if settings.backups_enabled:
+            jobs.append(asyncio.create_task(backup_loop(settings)))
+        if settings.reminders_enabled:
+            jobs.append(asyncio.create_task(reminder_loop(session_factory, settings)))
+        else:
+            log.warning("Reminder emails are off: set GMAIL_ADDRESS and GMAIL_APP_PASSWORD to turn them on")
         yield
-        if backups:
-            backups.cancel()
+        for job in jobs:
+            job.cancel()
         engine.dispose()
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan, docs_url=None, redoc_url=None)

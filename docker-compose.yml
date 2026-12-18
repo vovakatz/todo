@@ -9,10 +9,13 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - /volume1/docker/family-todo/data:/data
-    # Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET.
+    # Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET,
+    # and for reminder emails GMAIL_ADDRESS, GMAIL_APP_PASSWORD.
     env_file: secrets.env
     environment:
       BASE_URL: https://todo.vova.synology.me
       INITIAL_ADMIN_EMAIL: vovakats@gmail.com
+      # Reminder emails go out at 8 am in this timezone.
+      TIMEZONE: America/New_York
     # The image runs one server process on purpose: live updates are broadcast
     # in memory. Don't scale this service or add uvicorn workers.
