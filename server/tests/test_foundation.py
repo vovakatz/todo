@@ -12,6 +12,8 @@ def test_seeded_columns_and_priorities(client, dbs):
         cols = s.scalars(select(BoardColumn).order_by(BoardColumn.position)).all()
         assert [(c.name, c.position, c.counts_as_done) for c in cols] == [
             ("Backlog", 0, False), ("In Progress", 1, False), ("Done", 2, True)]
+        assert [(c.name, c.color) for c in cols] == [
+            ("Backlog", "#93d2ca"), ("In Progress", "#c9b8ef"), ("Done", "#bcdba3")]
         prios = s.scalars(select(Priority).order_by(Priority.rank)).all()
         assert [(p.name, p.rank, p.color, p.is_default) for p in prios] == [
             ("Urgent", 1, "#d93025", False), ("High", 2, "#f29900", False),

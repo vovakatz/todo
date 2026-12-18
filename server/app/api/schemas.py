@@ -65,6 +65,7 @@ class ColumnOut(BaseModel):
     name: str
     position: int
     counts_as_done: bool
+    color: str
 
 
 class CardOut(BaseModel):

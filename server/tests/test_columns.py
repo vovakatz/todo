@@ -70,3 +70,42 @@ def test_cannot_remove_last_column(admin_client, cols):
     admin_client.delete(f"/api/columns/{cols['In Progress']}")
     admin_client.delete(f"/api/columns/{cols['Done']}")
     assert admin_client.delete(f"/api/columns/{cols['Backlog']}").status_code == 400
+
+
+def _colours(client):
+    return {c["id"]: c["color"] for c in client.get("/api/board").json()["columns"]}
+
+
+def test_new_columns_get_unused_colours(admin_client):
+    first = admin_client.post("/api/columns", json={"name": "Waiting"}).json()
+    second = admin_client.post("/api/columns", json={"name": "Shopping"}).json()
+    assert (first["color"], second["color"]) == ("#a9cff0", "#f2b8d4")
+
+
+def test_move_and_rename_keep_colours(admin_client, cols):
+    before = _colours(admin_client)
+    admin_client.post(f"/api/columns/{cols['Done']}/move", json={"direction": "left"})
+    admin_client.post(f"/api/columns/{cols['Backlog']}/move", json={"direction": "left"})
+    admin_client.post(f"/api/columns/{cols['In Progress']}/move", json={"direction": "right"})
+    admin_client.patch(f"/api/columns/{cols['Backlog']}", json={"name": "Ideas"})
+    assert _colours(admin_client) == before
+
+
+def test_new_column_reuses_a_removed_columns_colour(admin_client, cols):
+    assert admin_client.delete(f"/api/columns/{cols['In Progress']}").status_code == 204
+    assert admin_client.post("/api/columns", json={"name": "Waiting"}).json()["color"] == "#c9b8ef"
+
+
+def test_sixth_column_avoids_the_last_column_by_position(admin_client, cols):
+    admin_client.post("/api/columns", json={"name": "A"})
+    admin_client.post("/api/columns", json={"name": "B"})
+    for _ in range(4):
+        admin_client.post(f"/api/columns/{cols['Backlog']}/move", json={"direction": "right"})
+    assert admin_client.post("/api/columns", json={"name": "C"}).json()["color"] == "#c9b8ef"
+
+
+def test_color_cannot_be_set_through_the_api(admin_client, cols):
+    created = admin_client.post("/api/columns", json={"name": "X", "color": "#000000"}).json()
+    assert created["color"] == "#a9cff0"
+    patched = admin_client.patch(f"/api/columns/{created['id']}", json={"color": "#000000"}).json()
+    assert patched["color"] == "#a9cff0"

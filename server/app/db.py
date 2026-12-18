@@ -53,9 +53,9 @@ def get_db(request: Request) -> Iterator[Session]:
         session.close()
 
 
-def run_migrations(database_path: Path) -> None:
+def run_migrations(database_path: Path, revision: str = "head") -> None:
     database_path.parent.mkdir(parents=True, exist_ok=True)
     cfg = Config()
     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
     cfg.set_main_option("sqlalchemy.url", _url(database_path))
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, revision)

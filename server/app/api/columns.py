@@ -9,6 +9,7 @@ from app.db import get_db
 from app.events import notify_board_changed
 from app.models import BoardColumn, Card, Member, Priority
 from app.ordering import place_at_bottom
+from app.palette import next_column_color
 
 router = APIRouter(prefix="/api")
 
@@ -33,8 +34,10 @@ def _column_or_404(db: Session, column_id: int) -> BoardColumn:
 def create_column(body: ColumnCreate, request: Request,
                   _: Member = Depends(require_admin), db: Session = Depends(get_db)) -> BoardColumn:
     highest = db.scalar(select(func.max(BoardColumn.position)))
+    colors = list(db.scalars(
+        select(BoardColumn.color).order_by(BoardColumn.position, BoardColumn.id)))
     column = BoardColumn(name=body.name, position=0 if highest is None else highest + 1,
-                         counts_as_done=False)
+                         counts_as_done=False, color=next_column_color(colors))
     db.add(column)
     db.commit()
     notify_board_changed(request)

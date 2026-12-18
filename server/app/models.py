@@ -58,6 +58,7 @@ class BoardColumn(Base):
     name: Mapped[str] = mapped_column(String(50))
     position: Mapped[int] = mapped_column(Integer)
     counts_as_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    color: Mapped[str] = mapped_column(String(7))
 
 
 class Card(Base):
