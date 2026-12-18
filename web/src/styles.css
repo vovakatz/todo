@@ -364,7 +364,7 @@ textarea {
   background: rgb(255 255 255 / 0.35);
 }
 
-.empty {
+p.empty {
   margin: 8px 6px;
   color: var(--ink);
   font-size: 14px;
@@ -502,6 +502,12 @@ textarea {
   .doodle {
     display: none;
   }
+}
+
+/* With four or more columns the board fills the screen and the doodle would
+   peek out from under the last column as stray marks, so drop it. */
+.board:has(> .column:nth-child(4)) ~ .doodle {
+  display: none;
 }
 
 .banner {
