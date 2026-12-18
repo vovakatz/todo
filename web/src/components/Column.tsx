@@ -1,8 +1,10 @@
-import type { ReactNode, Ref } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 import type { Card, Column as ColumnT } from '../types'
 
 interface Props {
   column: ColumnT
+  /** Column background; becomes --col-bg. */
+  color: string
   cards: Card[]
   renderCard: (card: Card) => ReactNode
   onAddCard: (columnId: number) => void
@@ -13,9 +15,14 @@ interface Props {
   dropActive?: boolean
 }
 
-export function Column({ column, cards, renderCard, onAddCard, headerExtra, bodyRef, dropActive }: Props) {
+export function Column({ column, color, cards, renderCard, onAddCard, headerExtra, bodyRef, dropActive }: Props) {
   return (
-    <section className="column" aria-label={column.name} data-column-id={column.id}>
+    <section
+      className="column"
+      aria-label={column.name}
+      data-column-id={column.id}
+      style={{ ['--col-bg' as string]: color } as CSSProperties}
+    >
       <header className="column-header">
         <h2>{column.name}</h2>
         <span className="count" aria-label={`${cards.length} cards`}>

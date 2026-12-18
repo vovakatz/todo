@@ -247,11 +247,14 @@ textarea {
 
 /* ---- board ---- */
 .board {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: 12px;
+  gap: 14px;
   height: 100%;
   padding: 12px;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-right: 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -260,13 +263,16 @@ textarea {
 }
 
 .column {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: 0 0 min(85vw, 320px);
   flex-direction: column;
-  max-height: 100%;
-  border-radius: var(--radius);
-  background: var(--column);
-  border: 1px solid var(--line);
+  max-height: calc(100% - 8px);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--col-bg, var(--surface));
+  box-shadow: var(--shadow-col);
   scroll-snap-align: center;
 }
 
@@ -291,17 +297,19 @@ textarea {
   flex: 1;
   margin: 0;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .count {
-  min-width: 24px;
+  min-width: 26px;
   padding: 0 8px;
+  border: 2px solid var(--ink);
   border-radius: 999px;
-  background: var(--line);
-  color: var(--muted);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 13px;
+  font-weight: 800;
   text-align: center;
 }
 
@@ -309,50 +317,52 @@ textarea {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 56px;
-  padding: 4px 8px 8px;
+  padding: 4px 6px 6px 8px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   border-radius: 8px;
 }
 
 .column-body.drop-active {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: rgb(255 255 255 / 0.35);
 }
 
 .empty {
   margin: 8px 6px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 600;
+  opacity: 0.7;
 }
 
 .add-card {
   min-height: 44px;
   margin: 0 8px 8px;
-  border: 0;
-  border-radius: 8px;
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
   background: none;
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 700;
   text-align: start;
-  padding: 0 8px;
+  padding: 0 12px;
   cursor: pointer;
 }
 
 .add-card:hover {
-  background: var(--line);
-  color: var(--ink);
+  background: rgb(255 255 255 / 0.4);
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 10px 12px;
-  border-left: 4px solid var(--stripe, transparent);
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -364,43 +374,99 @@ textarea {
   opacity: 0.4;
 }
 
-.card-flag {
-  font-size: 13px;
-  font-weight: 700;
+.card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .card-title {
+  flex: 1;
+  font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.card.done .card-title {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .card-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 6px;
 }
 
-.deadline.overdue {
+.tag {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.tag.deadline {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink);
+}
+
+.tag.deadline.overdue {
+  border-color: var(--overdue);
   color: var(--overdue);
-  font-weight: 600;
+}
+
+.card-meta .avatar {
+  margin-left: auto;
 }
 
 .avatar {
   display: inline-grid;
   flex: none;
   place-items: center;
+  border: 2px solid var(--ink);
   border-radius: 50%;
-  object-fit: cover;
-  color: #fff;
-  font-weight: 600;
+  background: var(--peach);
+  color: var(--ink);
+  font-weight: 800;
   line-height: 1;
+  object-fit: cover;
 }
 
 .avatar.empty {
-  background: var(--line);
+  background: var(--surface);
   color: var(--muted);
+}
+
+.doodle {
+  position: fixed;
+  right: 16px;
+  bottom: 12px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 899px) {
+  .doodle {
+    display: none;
+  }
 }
 
 .banner {
@@ -577,8 +643,8 @@ textarea {
 
 .overlay .card {
   cursor: grabbing;
-  box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
-  transform: rotate(1.5deg);
+  box-shadow: var(--shadow-col);
+  transform: rotate(2deg);
 }
 
 /* ---- column admin ---- */
@@ -618,18 +684,17 @@ textarea {
   flex: 0 0 min(85vw, 220px);
   align-self: flex-start;
   min-height: 52px;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius);
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
   background: none;
-  color: var(--muted);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
   cursor: pointer;
   scroll-snap-align: center;
 }
 
 .add-column:hover {
-  color: var(--ink);
-  border-color: var(--muted);
+  background: rgb(255 255 255 / 0.4);
 }
 
 .dialog.small {

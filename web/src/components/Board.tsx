@@ -23,6 +23,7 @@ import {
   sortColumnCards,
   type RankOf,
 } from '../ordering'
+import { columnColor } from '../theme'
 import type { Card, Column as ColumnT, Member } from '../types'
 import { useBoard } from '../useBoard'
 import { CardDialog } from './CardDialog'
@@ -57,6 +58,7 @@ function SortableCard(props: Omit<CardTileProps, 'dragRef' | 'dragProps' | 'drag
 
 function SortableColumn(props: {
   column: ColumnT
+  color: string
   cards: Card[]
   highlighted: boolean
   headerExtra?: ReactNode
@@ -67,6 +69,7 @@ function SortableColumn(props: {
     <SortableContext items={props.cards.map((c) => c.id)} strategy={noShift}>
       <Column
         column={props.column}
+        color={props.color}
         cards={props.cards}
         renderCard={props.renderCard}
         onAddCard={props.onAddCard}
@@ -128,9 +131,8 @@ export function Board({ me }: { me: Member }) {
     const priorities = new Map(board.priorities.map((p) => [p.id, p]))
     const members = new Map(board.members.map((m) => [m.id, m]))
     const columns = new Map(board.columns.map((c) => [c.id, c]))
-    const topRank = Math.min(...board.priorities.map((p) => p.rank))
     const rankOf: RankOf = (priorityId) => priorities.get(priorityId)?.rank ?? Number.MAX_SAFE_INTEGER
-    return { priorities, members, columns, topRank, rankOf }
+    return { priorities, members, columns, rankOf }
   }, [board])
 
   const closeToast = useCallback(() => setToast(null), [])
@@ -286,7 +288,6 @@ export function Board({ me }: { me: Member }) {
       column: lookups.columns.get(card.column_id)!,
       priority,
       assignee: card.assignee_id ? lookups.members.get(card.assignee_id) : undefined,
-      showPriorityName: priority?.rank === lookups.topRank,
       onOpen: openCard,
     }
   }
@@ -302,12 +303,13 @@ export function Board({ me }: { me: Member }) {
         onDragCancel={onDragCancel}
       >
         <div className={activeId === null ? 'board' : 'board is-dragging'}>
-          {board.columns.map((column) => {
+          {board.columns.map((column, index) => {
             const cards = sortColumnCards(board.cards, column.id, rankOf)
             return (
               <SortableColumn
                 key={column.id}
                 column={column}
+                color={columnColor(index)}
                 cards={cards}
                 highlighted={activeId !== null && target?.columnId === column.id}
                 headerExtra={
@@ -340,6 +342,16 @@ export function Board({ me }: { me: Member }) {
           ) : null}
         </DragOverlay>
       </DndContext>
+      <svg className="doodle" width="70" height="40" viewBox="0 0 70 40" aria-hidden="true">
+        <g stroke="#1f2a37" strokeWidth="3" strokeLinecap="round">
+          <path d="M4 30 14 22" />
+          <path d="M20 30 30 22" />
+          <path d="M36 30 46 22" />
+          <path d="M12 16 22 8" />
+          <path d="M28 16 38 8" />
+          <path d="M44 16 54 8" />
+        </g>
+      </svg>
       {dialog && (
         <CardDialog
           key={dialog.mode === 'edit' ? `edit-${dialog.card.id}` : `new-${dialog.columnId}`}

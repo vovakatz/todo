@@ -1,4 +1,5 @@
 import type { CSSProperties, HTMLAttributes, Ref } from 'react'
+import { tagStyle } from '../theme'
 import { formatDeadline, isOverdue, todayLocal } from '../dates'
 import type { Card, Column, Member, Priority } from '../types'
 import { Avatar } from './Avatar'
@@ -8,8 +9,6 @@ export interface CardTileProps {
   column: Column
   priority?: Priority
   assignee?: Member
-  /** The card's priority is the board's most urgent one: show its name. */
-  showPriorityName: boolean
   onOpen: (card: Card) => void
   /** Drag-and-drop wiring (Task 12). */
   dragRef?: Ref<HTMLDivElement>
@@ -19,7 +18,7 @@ export interface CardTileProps {
 }
 
 export function CardTile({
-  card, column, priority, assignee, showPriorityName, onOpen,
+  card, column, priority, assignee, onOpen,
   dragRef, dragProps, dragStyle, dragging,
 }: CardTileProps) {
   const overdue = isOverdue(card.deadline, column.counts_as_done, todayLocal())
@@ -30,28 +29,33 @@ export function CardTile({
       tabIndex={0}
       data-card-id={card.id}
       {...dragProps}
-      className={dragging ? 'card dragging' : 'card'}
-      style={{ ...dragStyle, ['--stripe' as string]: priority?.color ?? 'transparent' }}
+      className={['card', column.counts_as_done && 'done', dragging && 'dragging'].filter(Boolean).join(' ')}
+      style={dragStyle}
       onClick={() => onOpen(card)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onOpen(card)
         dragProps?.onKeyDown?.(e)
       }}
     >
-      {showPriorityName && priority && (
-        <span className="card-flag" style={{ color: priority.color ?? undefined }}>
-          {priority.name}
-        </span>
-      )}
-      <span className="card-title">{card.title}</span>
+      <span className="card-title-row">
+        <span className="card-title">{card.title}</span>
+        {column.counts_as_done && (
+          <span className="tick" aria-hidden="true">
+            ✓
+          </span>
+        )}
+      </span>
       <span className="card-meta">
-        {card.deadline ? (
-          <span className={overdue ? 'deadline overdue' : 'deadline'}>
+        {priority && (
+          <span className="tag priority" style={tagStyle(priority.color)}>
+            {priority.name}
+          </span>
+        )}
+        {card.deadline && (
+          <span className={overdue ? 'tag deadline overdue' : 'tag deadline'}>
             {overdue ? 'Overdue · ' : ''}
             {formatDeadline(card.deadline)}
           </span>
-        ) : (
-          <span />
         )}
         <Avatar member={assignee} size={24} />
       </span>

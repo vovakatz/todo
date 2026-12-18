@@ -36,7 +36,7 @@ export function Avatar({ member, size = 28 }: { member?: Member; size?: number }
   return (
     <span
       className="avatar"
-      style={{ ...style, background: `hsl(${(member.id * 67) % 360} 55% 45%)` }}
+      style={style}
       title={member.display_name}
       aria-label={member.display_name}
     >
