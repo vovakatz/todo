@@ -12,12 +12,6 @@
   --shadow-card: 3px 3px 0 var(--ink);
   --shadow-col: 6px 6px 0 var(--ink);
   --radius: 12px;
-  /* Temporary aliases so unconverted board/dialog CSS stays usable; Tasks 3-4 remove them. */
-  --column: var(--surface);
-  --line: var(--ink);
-  --accent: var(--mustard);
-  --accent-ink: var(--ink);
-  --shadow: var(--shadow-card);
   font: 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
@@ -174,11 +168,11 @@ textarea {
   z-index: 20;
   min-width: 200px;
   padding: 6px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 8px 24px rgb(16 24 40 / 0.18);
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .menu-list button {
@@ -189,12 +183,13 @@ textarea {
   border: 0;
   border-radius: 6px;
   background: none;
+  font-weight: 600;
   text-align: start;
   cursor: pointer;
 }
 
-.menu-list button:hover {
-  background: var(--column);
+.menu-list button:hover:not(:disabled) {
+  background: var(--bg);
 }
 
 .main {
@@ -207,30 +202,70 @@ textarea {
   place-items: center;
   gap: 12px;
   height: 100%;
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 /* ---- sign in ---- */
 .signin {
   display: grid;
   place-items: center;
+  position: relative;
   min-height: 100%;
   padding: 24px 16px;
+  overflow: hidden;
+}
+
+.signin-doodle {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.signin-doodle.squiggle {
+  top: 12%;
+  left: max(8px, calc(50% - 330px));
+  width: 120px;
+}
+
+.signin-doodle.dashes {
+  right: max(8px, calc(50% - 330px));
+  bottom: 12%;
+  width: 90px;
+}
+
+@media (max-width: 599px) {
+  .signin-doodle.squiggle {
+    top: 16px;
+    left: 16px;
+    width: 80px;
+  }
+
+  .signin-doodle.dashes {
+    right: 16px;
+    bottom: 16px;
+    width: 64px;
+  }
 }
 
 .signin-card {
   width: min(100%, 400px);
+  position: relative;
+  z-index: 1;
   padding: 32px 24px;
-  border-radius: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-col);
   text-align: center;
 }
 
 .signin-card h1 {
   margin: 0 0 8px;
-  font-size: 32px;
+  font-size: clamp(28px, 9vw, 40px);
+  font-weight: 800;
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .signin-card p {
@@ -471,8 +506,11 @@ textarea {
 
 .banner {
   padding: 8px 12px;
-  background: color-mix(in srgb, var(--overdue) 15%, var(--surface));
+  border-bottom: 2px solid var(--danger);
+  background: #fde1da;
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 600;
 }
 
 .toast {
@@ -483,11 +521,13 @@ textarea {
   width: max-content;
   max-width: calc(100vw - 32px);
   padding: 12px 16px;
+  border: 2px solid var(--ink);
   border-radius: 10px;
-  background: var(--ink);
+  background: var(--charcoal);
   color: var(--bg);
+  font-weight: 600;
   transform: translateX(-50%);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  box-shadow: 3px 3px 0 var(--mustard);
 }
 
 /* ---- dialog ---- */
@@ -495,15 +535,15 @@ textarea {
   width: min(100vw - 24px, 560px);
   max-height: calc(100dvh - 24px);
   padding: 0;
-  border: 0;
-  border-radius: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-col);
 }
 
 .dialog::backdrop {
-  background: rgb(10 14 20 / 0.45);
+  background: rgb(31 42 55 / 0.45);
 }
 
 .dialog-form {
@@ -522,7 +562,9 @@ textarea {
 
 .dialog-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .dialog-actions {
@@ -533,7 +575,7 @@ textarea {
   gap: 8px;
   padding: 12px 20px 16px;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
 }
 
 .actions-group {
@@ -594,8 +636,9 @@ textarea {
 .notice {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--column);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--bg);
 }
 
 .notice.warn {
@@ -603,7 +646,9 @@ textarea {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  background: color-mix(in srgb, #f29900 18%, var(--surface));
+  border-color: var(--danger);
+  background: #fde1da;
+  color: var(--ink);
 }
 
 .notice.warn p {
@@ -614,6 +659,7 @@ textarea {
 .form-error {
   margin: 0;
   color: var(--danger);
+  font-weight: 600;
 }
 
 @media (max-width: 599px) {
@@ -661,7 +707,7 @@ textarea {
 }
 
 .icon-button:hover {
-  background: var(--line);
+  background: var(--bg);
   color: var(--ink);
 }
 
@@ -708,7 +754,7 @@ textarea {
     height: auto;
     max-height: calc(100dvh - 24px);
     margin: auto;
-    border-radius: 14px;
+    border-radius: 18px;
   }
 
   .dialog.small .dialog-body {
@@ -735,6 +781,7 @@ textarea {
 .settings h1 {
   margin: 0;
   font-size: 32px;
+  font-weight: 800;
   line-height: 1.1;
 }
 
@@ -744,7 +791,10 @@ textarea {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -754,9 +804,10 @@ textarea {
   align-items: flex-end;
   gap: 8px;
   padding: 16px;
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
 }
 
 .add-member .field {
@@ -778,9 +829,10 @@ textarea {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
 }
 
 .member-info {
@@ -804,10 +856,39 @@ textarea {
   gap: 8px;
   min-height: 44px;
   padding: 0 8px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .toggle input {
-  width: 20px;
-  height: 20px;
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.toggle input:checked {
+  background: var(--mustard);
+}
+
+.toggle input:checked::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -2px;
+  border: solid var(--ink);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.toggle input:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
