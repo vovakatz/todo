@@ -106,10 +106,17 @@ def _page(title: str, message: str, status_code: int) -> HTMLResponse:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
-<style>body{{font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.25rem}}
-a{{display:inline-block;margin-top:1rem;padding:.6rem 1rem;border-radius:.5rem;background:#1a73e8;color:#fff;text-decoration:none}}</style>
-</head><body><h1>{escape(title)}</h1><p>{message}</p>
-<a href="/auth/login">Use a different Google account</a></body></html>"""
+<meta name="theme-color" content="#2d2d2d">
+<style>
+body{{background:#f8f1e3;color:#1f2a37;color-scheme:light;font:17px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.25rem;box-sizing:border-box}}
+main{{background:#fffaf1;border:2px solid #1f2a37;border-radius:18px;box-shadow:6px 6px 0 #1f2a37;max-width:32rem;width:100%;padding:2rem;box-sizing:border-box;overflow-wrap:anywhere}}
+h1{{font-weight:800;font-size:1.6rem;line-height:1.2;margin:0 0 .75rem}}
+p{{margin:0}}
+a{{display:inline-block;margin-top:1.5rem;padding:.6rem 1.1rem;min-height:44px;box-sizing:border-box;border:2px solid #1f2a37;border-radius:999px;background:#fbc54b;color:#1f2a37;font-weight:700;box-shadow:3px 3px 0 #1f2a37;text-decoration:none}}
+a:focus-visible{{outline:3px solid #1f2a37;outline-offset:3px}}
+</style>
+</head><body><main><h1>{escape(title)}</h1><p>{message}</p>
+<a href="/auth/login">Use a different Google account</a></main></body></html>"""
     return HTMLResponse(html, status_code=status_code)
 
 

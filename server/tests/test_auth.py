@@ -42,6 +42,14 @@ def test_stranger_gets_friendly_403(client, login):
     assert client.get("/api/me").status_code == 401
 
 
+def test_refusal_page_uses_board_palette(client, login):
+    r = login(client, "stranger@example.com")
+    assert r.status_code == 403
+    for colour in ("#f8f1e3", "#fbc54b", "#1f2a37"):
+        assert colour in r.text
+    assert "Use a different Google account" in r.text
+
+
 def test_unverified_email_rejected(client, login):
     assert login(client, "admin@example.com", email_verified=False).status_code == 403
 
