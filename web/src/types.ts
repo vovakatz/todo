@@ -23,6 +23,7 @@ export interface Column {
   name: string
   position: number
   counts_as_done: boolean
+  color: string
 }
 
 export interface Card {

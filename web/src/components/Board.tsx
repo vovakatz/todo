@@ -23,7 +23,6 @@ import {
   sortColumnCards,
   type RankOf,
 } from '../ordering'
-import { columnColor } from '../theme'
 import type { Card, Column as ColumnT, Member } from '../types'
 import { useBoard } from '../useBoard'
 import { CardDialog } from './CardDialog'
@@ -303,13 +302,13 @@ export function Board({ me }: { me: Member }) {
         onDragCancel={onDragCancel}
       >
         <div className={activeId === null ? 'board' : 'board is-dragging'}>
-          {board.columns.map((column, index) => {
+          {board.columns.map((column) => {
             const cards = sortColumnCards(board.cards, column.id, rankOf)
             return (
               <SortableColumn
                 key={column.id}
                 column={column}
-                color={columnColor(index)}
+                color={column.color}
                 cards={cards}
                 highlighted={activeId !== null && target?.columnId === column.id}
                 headerExtra={
