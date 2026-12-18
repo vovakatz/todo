@@ -53,6 +53,12 @@ textarea {
   outline-offset: 2px;
 }
 
+/* The header bar is charcoal, so its own controls get a cream ring. */
+.header > .app-name:focus-visible,
+.header .menu-button:focus-visible {
+  outline-color: var(--bg);
+}
+
 .button {
   display: inline-flex;
   align-items: center;
