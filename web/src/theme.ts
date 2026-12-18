@@ -2,7 +2,7 @@ export const COLUMN_COLORS: readonly string[] = [
   '#93d2ca',
   '#c9b8ef',
   '#bcdba3',
-  '#a8c8f0',
+  '#a9cff0',
   '#f2b8d4',
 ]
 

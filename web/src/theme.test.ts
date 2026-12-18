@@ -24,6 +24,7 @@ describe('columnColor', () => {
   it('cycles through the five pastels', () => {
     expect(columnColor(0)).toBe('#93d2ca')
     expect(columnColor(1)).toBe('#c9b8ef')
+    expect(columnColor(3)).toBe('#a9cff0')
     expect(columnColor(4)).toBe('#f2b8d4')
     expect(columnColor(5)).toBe('#93d2ca')
     expect(columnColor(7)).toBe('#bcdba3')
