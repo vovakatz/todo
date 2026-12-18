@@ -1,6 +1,6 @@
 # Family ToDo: funky restyle (short design)
 
-Status: draft for approval, 2026-12-17. Builds on the finished board (`feat/family-todo-board`).
+Status: approved 2026-12-17. Builds on the finished board (`feat/family-todo-board`).
 
 ## Why
 
@@ -24,7 +24,7 @@ Of the mockups shown, the owner chose **A, "colourful columns"**: each column is
   - menus, toasts and confirmations
 - **Functional change (owner's request):** every card shows its priority as a tag, including Normal.
 - **Non-goals:**
-  - no server or database changes;
+  - no server behaviour or database changes. The two small pages the server draws itself ("not on the family list" and the sign-in error) only get the new colours;
   - no other behaviour changes;
   - no dark version.
 - **Anti-goals:**
