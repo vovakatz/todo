@@ -29,7 +29,7 @@ it has one**, wherever it is moved.
 
 - Columns changing colour on the live board just because the update was
   installed.
-- Two columns sharing a colour while there are unused colours left.
+- Giving a new column a colour another column already has while there are unused colours left.
 
 ## Approaches
 
