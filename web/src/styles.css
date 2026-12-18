@@ -1,34 +1,24 @@
 :root {
-  color-scheme: light dark;
-  --bg: #e9edf2;
-  --surface: #ffffff;
-  --column: #f5f7fa;
-  --ink: #1b1f24;
-  --muted: #5d6673;
-  --line: #d5dbe3;
-  --accent: #1f6feb;
-  --accent-ink: #ffffff;
-  --danger: #c62828;
+  color-scheme: light;
+  --bg: #f8f1e3;
+  --surface: #fffaf1;
+  --ink: #1f2a37;
+  --muted: #5b6472;
+  --charcoal: #2d2d2d;
+  --mustard: #fbc54b;
+  --peach: #f7bba5;
+  --danger: #d93025;
   --overdue: #d93025;
-  --shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
-  --radius: 10px;
-  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1318;
-    --surface: #1c222b;
-    --column: #161b22;
-    --ink: #e6e9ee;
-    --muted: #9aa4b2;
-    --line: #2c343f;
-    --accent: #4c8dff;
-    --accent-ink: #0b1020;
-    --danger: #ff6b6b;
-    --overdue: #ff7a70;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-  }
+  --shadow-card: 3px 3px 0 var(--ink);
+  --shadow-col: 6px 6px 0 var(--ink);
+  --radius: 12px;
+  /* Temporary aliases so unconverted board/dialog CSS stays usable; Tasks 3-4 remove them. */
+  --column: var(--surface);
+  --line: var(--ink);
+  --accent: var(--mustard);
+  --accent-ink: var(--ink);
+  --shadow: var(--shadow-card);
+  font: 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 * {
@@ -59,7 +49,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -68,24 +58,29 @@ textarea {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
 
 .button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+  background: var(--mustard);
+  box-shadow: var(--shadow-card);
+}
+
+.button.primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .button.danger {
-  color: var(--danger);
+  background: var(--danger);
+  color: #fff;
 }
 
 .button:disabled {
@@ -107,20 +102,37 @@ textarea {
   gap: 12px;
   padding: 8px 12px;
   padding-top: max(8px, env(safe-area-inset-top));
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--charcoal);
+  color: var(--bg);
 }
 
 .app-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   border: 0;
   background: none;
   color: inherit;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 8px 4px;
   cursor: pointer;
   overflow-wrap: anywhere;
   text-align: start;
+}
+
+.logo-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--mustard);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
 }
 
 .menu {
@@ -133,10 +145,12 @@ textarea {
   gap: 8px;
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.15);
-  color: inherit;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--mustard);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--bg);
   cursor: pointer;
 }
 
@@ -478,8 +492,8 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
   background: var(--surface);
   font-size: 16px; /* 16px stops iOS from zooming in */
 }

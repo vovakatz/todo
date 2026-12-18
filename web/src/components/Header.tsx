@@ -23,6 +23,7 @@ export function Header({ appName, me, onNavigate, onSignOut }: Props) {
   return (
     <header className="header">
       <button className="app-name" onClick={() => go('board')}>
+        <span className="logo-mark" aria-hidden="true">✦</span>
         {appName}
       </button>
       <div className="menu" ref={menuRef}>
