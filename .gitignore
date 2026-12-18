@@ -12,3 +12,4 @@ server/data/
 .worktrees/
 .DS_Store
 secrets.env
+.idea
